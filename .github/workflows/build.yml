@@ -112,7 +112,7 @@ jobs:
           grep -q '78/esp-wifi-connect: ^4.0.0' xiaozhi-esp32/main/idf_component.yml
           grep -q 'config.advanced_groups.push_back' xiaozhi-esp32/main/boards/common/wifi_board.cc
           grep -q 'HeyMaxGemini::SetApiKey' xiaozhi-esp32/main/boards/common/wifi_board.cc
-          grep -q 'HeyMaxGemini::HasApiKey() ? std::string("********")' xiaozhi-esp32/main/boards/common/wifi_board.cc
+          grep -Fq 'HeyMaxGemini::HasApiKey() ? std::string("********")' xiaozhi-esp32/main/boards/common/wifi_board.cc
           echo "Gemini client, local PCM capture, silence timeout, speaker queue and API-key portal verified."
 
       - name: Generate board config
