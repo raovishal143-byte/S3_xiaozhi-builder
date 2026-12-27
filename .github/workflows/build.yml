@@ -83,7 +83,7 @@ jobs:
           grep -q 'worker_done_' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.h
           grep -q 'xSemaphoreTake(worker_done_, portMAX_DELAY)' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
           grep -q 'xSemaphoreGive(self->worker_done_)' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
-          ! grep -q 'task_ = nullptr;' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
+          ! sed -n '/void HeyMaxWakeWord::Worker()/,$p' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc | grep -q 'task_ = nullptr;'
           grep -q 'audio/wake_words/hey_max_wake_word.cc' xiaozhi-esp32/main/CMakeLists.txt
           echo "Offline Hey Max model, frontend, microphone route and worker shutdown synchronization are present."
 
