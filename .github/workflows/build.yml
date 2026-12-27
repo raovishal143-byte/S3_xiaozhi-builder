@@ -192,7 +192,10 @@ jobs:
         run: |
           set -e
           grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y$' xiaozhi-esp32/sdkconfig
-          grep -q '^CONFIG_SPIRAM_MODE_QUAD=y
+          grep -q '^CONFIG_SPIRAM_MODE_QUAD=y$' xiaozhi-esp32/sdkconfig
+          grep -q '^CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y$' xiaozhi-esp32/sdkconfig
+          ! grep -q '^CONFIG_SPIRAM_MODE_OCT=y$' xiaozhi-esp32/sdkconfig
+          grep -E '^CONFIG_(ESPTOOLPY_FLASHSIZE|SPIRAM_MODE_QUAD|SPIRAM_SPEED|MBEDTLS_CERTIFICATE_BUNDLE)=' xiaozhi-esp32/sdkconfig || true
 
       - name: Show build logs if failed
         if: failure()
