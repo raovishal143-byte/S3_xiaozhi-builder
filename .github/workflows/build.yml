@@ -80,8 +80,12 @@ jobs:
           grep -q 'hey_max_wake_word_->Feed' xiaozhi-esp32/main/audio/engines/afe_audio_engine.cc
           grep -q 'kDetectionThreshold = 0.50f' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.h
           grep -q 'Protect window_count_' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
+          grep -q 'worker_done_' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.h
+          grep -q 'xSemaphoreTake(worker_done_, portMAX_DELAY)' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
+          grep -q 'xSemaphoreGive(self->worker_done_)' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
+          ! grep -q 'task_ = nullptr;' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
           grep -q 'audio/wake_words/hey_max_wake_word.cc' xiaozhi-esp32/main/CMakeLists.txt
-          echo "Offline Hey Max model, frontend, worker and microphone route are present."
+          echo "Offline Hey Max model, frontend, microphone route and worker shutdown synchronization are present."
 
       - name: Generate board config
         run: |
