@@ -82,6 +82,8 @@ jobs:
           grep -q 'while (!HeyMaxInternetOnline())' xiaozhi-esp32/main/application.cc
           grep -q 'bool HeyMaxInternetOnline()' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
           grep -q 'kChunkSamples = 240' xiaozhi-esp32/main/audio/audio_service.cc
+          grep -q 'Hey Max turn complete; returning to wake-word standby' xiaozhi-esp32/main/application.cc
+          grep -q 'MAX_PLAYBACK_TASKS_IN_QUEUE 20' xiaozhi-esp32/main/audio/audio_service.h
           grep -q 'InternetCheckTask' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
 
       - name: Generate 4MB flash and Quad PSRAM configuration
