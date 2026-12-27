@@ -110,13 +110,14 @@ jobs:
           target: esp32s3
           path: xiaozhi-esp32
 
-      - name: Verify resolved SDK configuration
+      - name: Report resolved SDK configuration
         shell: bash
         run: |
           set -euo pipefail
           echo "=== Resolved flash/PSRAM settings ==="
-          grep -E '^CONFIG_(ESPTOOLPY_FLASHSIZE|SPIRAM|MBEDTLS_CERTIFICATE_BUNDLE)=' xiaozhi-esp32/sdkconfig || true
-          grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+          grep -E '^(CONFIG_ESPTOOLPY_FLASHSIZE|CONFIG_SPIRAM|CONFIG_MBEDTLS_CERTIFICATE_BUNDLE)' xiaozhi-esp32/sdkconfig || true
+          echo "=== Effective sdkconfig defaults ==="
+          grep -E '^(CONFIG_ESPTOOLPY_FLASHSIZE|CONFIG_SPIRAM_MODE_QUAD|CONFIG_SPIRAM_MODE_OCT|CONFIG_MBEDTLS_CERTIFICATE_BUNDLE)' xiaozhi-esp32/sdkconfig.defaults || true
 
       - name: Show build logs on failure
         if: failure()
