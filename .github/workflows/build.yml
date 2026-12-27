@@ -63,8 +63,8 @@ jobs:
           mkdir -p "$dir"
           curl -fL --retry 3 "https://raw.githubusercontent.com/raovishal143-byte/Hey_Max/build54-gemini-max-wakeword/sounds/camaro-ss-loud_to%20use.mp3" -o /tmp/hey-max-startup.mp3
           curl -fL --retry 3 "https://raw.githubusercontent.com/raovishal143-byte/Hey_Max/build54-gemini-max-wakeword/sounds/intro.mp3" -o /tmp/hey-max-intro.mp3
-          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-startup.mp3 -ac 1 -ar 24000 -f s16le "$dir/hey_max_startup.pcm"
-          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-intro.mp3 -ac 1 -ar 24000 -f s16le "$dir/hey_max_intro.pcm"
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-startup.mp3 -af "volume=0.85,alimiter=limit=0.90:attack=5:release=50" -ac 1 -ar 24000 -f s16le "$dir/hey_max_startup.pcm"
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-intro.mp3 -af "volume=0.85,alimiter=limit=0.90:attack=5:release=50" -ac 1 -ar 24000 -f s16le "$dir/hey_max_intro.pcm"
           test -s "$dir/hey_max_startup.pcm"
           test -s "$dir/hey_max_intro.pcm"
 
@@ -79,6 +79,9 @@ jobs:
           grep -q 'kSilenceUs = 1200000LL' xiaozhi-esp32/main/application.cc
           grep -q 'kMaxCaptureUs = 20LL' xiaozhi-esp32/main/application.cc
           grep -q 'PlayHeyMaxStartupSequence' xiaozhi-esp32/main/application.cc
+          grep -q 'while (!HeyMaxInternetOnline())' xiaozhi-esp32/main/application.cc
+          grep -q 'bool HeyMaxInternetOnline()' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
+          grep -q 'kChunkSamples = 240' xiaozhi-esp32/main/audio/audio_service.cc
           grep -q 'InternetCheckTask' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
 
       - name: Generate 4MB flash and Quad PSRAM configuration
