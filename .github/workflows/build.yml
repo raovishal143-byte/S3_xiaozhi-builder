@@ -101,7 +101,8 @@ jobs:
           } >> xiaozhi-esp32/sdkconfig.defaults
           grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y$' xiaozhi-esp32/sdkconfig.defaults
           grep -q '^CONFIG_SPIRAM_MODE_QUAD=y$' xiaozhi-esp32/sdkconfig.defaults
-          ! grep -q '^CONFIG_SPIRAM_MODE_OCT=y
+          ! grep -q "CONFIG_SPIRAM_MODE_OCT=y" xiaozhi-esp32/sdkconfig.defaults
+          rm -f xiaozhi-esp32/sdkconfig xiaozhi-esp32/sdkconfig.old
 
       - name: Build firmware with ESP-IDF v6.0.2
         uses: espressif/esp-idf-ci-action@v1
@@ -116,7 +117,9 @@ jobs:
           set -euo pipefail
           echo "=== Resolved flash/PSRAM settings ==="
           grep -E '^(CONFIG_ESPTOOLPY_FLASHSIZE|CONFIG_SPIRAM|CONFIG_MBEDTLS_CERTIFICATE_BUNDLE)' xiaozhi-esp32/sdkconfig
-          grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+          grep -q "CONFIG_ESPTOOLPY_FLASHSIZE=\\"4MB\\"" xiaozhi-esp32/sdkconfig
+          grep -q "CONFIG_SPIRAM_MODE_QUAD=y" xiaozhi-esp32/sdkconfig
+          ! grep -q "CONFIG_SPIRAM_MODE_OCT=y" xiaozhi-esp32/sdkconfig
           grep -E '^(CONFIG_ESPTOOLPY_FLASHSIZE|CONFIG_SPIRAM_MODE_QUAD|CONFIG_SPIRAM_MODE_OCT|CONFIG_MBEDTLS_CERTIFICATE_BUNDLE)' xiaozhi-esp32/sdkconfig.defaults || true
 
       - name: Show build logs on failure
