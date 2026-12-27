@@ -79,6 +79,7 @@ jobs:
           grep -q 'heymax_mfcc_quantize' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
           grep -q 'hey_max_wake_word_->Feed' xiaozhi-esp32/main/audio/engines/afe_audio_engine.cc
           grep -q 'kDetectionThreshold = 0.50f' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.h
+          grep -q 'Protect window_count_' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
           grep -q 'audio/wake_words/hey_max_wake_word.cc' xiaozhi-esp32/main/CMakeLists.txt
           echo "Offline Hey Max model, frontend, worker and microphone route are present."
 
