@@ -1,4 +1,5 @@
 # Build XiaoZhi ESP32 Firmware for Hey Max
+# Validates the isolated Hey Max TFLite Micro integration branch.
 name: Build XiaoZhi Firmware
 
 on:
