@@ -44,6 +44,17 @@ jobs:
           git -C xiaozhi-esp32 checkout --detach FETCH_HEAD
           echo "Using Hey Max AI integration commit: $(git -C xiaozhi-esp32 rev-parse HEAD)"
 
+      - name: Fetch and verify trained Hey Max wake-word model
+        run: |
+          set -euo pipefail
+          MODEL_DIR="xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini"
+          mkdir -p "$MODEL_DIR"
+          curl --fail --location --retry 3 \
+            "https://github.com/raovishal143-byte/Hey_Max/releases/download/hey-max-wakeword-v1/model_int8.tflite" \
+            --output "$MODEL_DIR/model_int8.tflite"
+          echo "59b2a42cb318cd2638de614f42395734711a763269db6367f97c240d73b857b4  $MODEL_DIR/model_int8.tflite" | sha256sum --check
+          test "$(stat -c%s "$MODEL_DIR/model_int8.tflite")" -eq 48128
+
       - name: Verify Hey Max Build #54 parity contracts
         run: |
           set -e
