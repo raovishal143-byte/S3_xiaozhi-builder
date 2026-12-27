@@ -4,13 +4,15 @@
 name: Build XiaoZhi Firmware
 
 on:
+  push:
+    branches: [ "hey-max-foundation" ]
   workflow_dispatch:
     inputs:
       board:
         description: 'Board type (directory name under main/boards/)'
         required: true
         type: string
-        default: 'bread-compact-wifi'
+        default: 'hey-max-esp32-s3-mini'
       chip:
         description: 'ESP32 chip target (esp32, esp32s3, esp32c3, esp32c5, esp32c6, esp32p4)'
         required: true
@@ -38,6 +40,11 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Checkout Hey Max XiaoZhi board branch
+        run: |
+          git -C xiaozhi-esp32 fetch --depth=1 https://github.com/raovishal143-byte/xiaozhi-esp32.git hey-max-foundation
+          git -C xiaozhi-esp32 checkout --detach FETCH_HEAD
+
       - name: Generate board config
         run: |
           echo "Using build_config.json"
@@ -49,8 +56,13 @@ jobs:
           echo "# CONFIG_ESPTOOLPY_FLASHSIZE_16MB is not set" >> xiaozhi-esp32/sdkconfig.defaults
           echo "CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y" >> xiaozhi-esp32/sdkconfig.defaults
 
-          echo "Checking Octal PSRAM settings"
-          grep -E 'CONFIG_SPIRAM=|CONFIG_SPIRAM_MODE_OCT=|CONFIG_SPIRAM_SPEED_80M=' xiaozhi-esp32/sdkconfig.defaults
+          echo "Applying Hey Max 4MB flash, 4MB partition map, and Quad PSRAM"
+          sed -i '/^CONFIG_SPIRAM_MODE_OCT=y$/d' xiaozhi-esp32/sdkconfig.defaults
+          sed -i '/^CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=/d' xiaozhi-esp32/sdkconfig.defaults
+          echo 'CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y' >> xiaozhi-esp32/sdkconfig.defaults
+          echo 'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v2/4m.csv"' >> xiaozhi-esp32/sdkconfig.defaults
+          echo 'CONFIG_SPIRAM_MODE_QUAD=y' >> xiaozhi-esp32/sdkconfig.defaults
+          grep -E 'CONFIG_SPIRAM=|CONFIG_SPIRAM_MODE_QUAD=|CONFIG_SPIRAM_SPEED_80M=|CONFIG_ESPTOOLPY_FLASHSIZE_4MB=|CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=' xiaozhi-esp32/sdkconfig.defaults
 
       - name: Verify generated config
         run: |
