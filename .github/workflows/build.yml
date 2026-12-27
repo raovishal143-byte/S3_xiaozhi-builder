@@ -345,7 +345,7 @@ jobs:
           echo "- Board: hey-max-esp32-s3-mini" >> "$GITHUB_STEP_SUMMARY"
           echo "- Target: ESP32-S3" >> "$GITHUB_STEP_SUMMARY"
           echo "- Flash image: 4MB combined BIN" >> "$GITHUB_STEP_SUMMARY"
-          echo "- PSRAM mode: Octal (OPI)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- PSRAM mode: Quad (QPI)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Image SHA256:" >> "$GITHUB_STEP_SUMMARY"
           sha256sum output/hey-max-firmware-4mb.bin >> "$GITHUB_STEP_SUMMARY"
  xiaozhi-esp32/sdkconfig
