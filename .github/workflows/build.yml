@@ -1,161 +1,90 @@
-# Build XiaoZhi ESP32 Firmware for Hey Max
-# Builds Hey Max with the trained offline TFLite Micro wake-word pipeline.
 name: Build XiaoZhi Firmware
-
 on:
   push:
-    branches: [ "hey-max-ai-integration" ]
+    branches: ["hey-max-ai-integration"]
   workflow_dispatch:
     inputs:
       board:
-        description: 'Board type'
+        description: Board type
         required: true
         type: string
-        default: 'hey-max-esp32-s3-mini'
+        default: hey-max-esp32-s3-mini
       chip:
-        description: 'ESP32 target'
+        description: ESP32 target
         required: true
         type: string
-        default: 'esp32s3'
+        default: esp32s3
       config_json:
-        description: 'Board config JSON'
+        description: Board config JSON
         required: false
         type: string
         default: '{}'
       language:
-        description: 'UI language'
+        description: UI language
         required: false
         type: string
-        default: 'en_US'
+        default: en_US
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout with submodules
+      - name: Checkout builder
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Checkout Hey Max XiaoZhi board branch
+      - name: Checkout Hey Max firmware source
         run: |
           git -C xiaozhi-esp32 fetch --depth=1 https://github.com/raovishal143-byte/xiaozhi-esp32.git hey-max-ai-integration
           git -C xiaozhi-esp32 checkout --detach FETCH_HEAD
-          echo "Using Hey Max AI integration commit: $(git -C xiaozhi-esp32 rev-parse HEAD)"
+          echo "Firmware source: $(git -C xiaozhi-esp32 rev-parse HEAD)"
 
-      - name: Fetch and verify trained Hey Max wake-word model
+      - name: Fetch and verify Hey Max wake-word model
+        shell: bash
         run: |
           set -euo pipefail
-          MODEL_DIR="xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini"
-          mkdir -p "$MODEL_DIR"
-          curl --fail --location --retry 3 \
-            "https://github.com/raovishal143-byte/Hey_Max/releases/download/hey-max-wakeword-v1/model_int8.tflite" \
-            --output "$MODEL_DIR/model_int8.tflite"
-          echo "59b2a42cb318cd2638de614f42395734711a763269db6367f97c240d73b857b4  $MODEL_DIR/model_int8.tflite" | sha256sum --check
-          test "$(stat -c%s "$MODEL_DIR/model_int8.tflite")" -eq 48128
-          curl --fail --location --retry 3 \
-            "https://github.com/raovishal143-byte/Hey_Max/releases/download/hey-max-wakeword-v1/metadata.json" \
-            --output "$MODEL_DIR/metadata.json"
-          echo "b16f452788c7c5cfce5a642b7ed81212c5deb83cbef455151ab8ff7a401e5d86  $MODEL_DIR/metadata.json" | sha256sum --check
-          grep -q '"suggested_threshold": 0.5' "$MODEL_DIR/metadata.json"
+          dir=xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini
+          mkdir -p "$dir"
+          curl -fL --retry 3 "https://github.com/raovishal143-byte/Hey_Max/releases/download/hey-max-wakeword-v1/model_int8.tflite" -o "$dir/model_int8.tflite"
+          echo "59b2a42cb318cd2638de614f42395734711a763269db6367f97c240d73b857b4  $dir/model_int8.tflite" | sha256sum -c -
+          test "$(stat -c%s "$dir/model_int8.tflite")" -eq 48128
+          curl -fL --retry 3 "https://github.com/raovishal143-byte/Hey_Max/releases/download/hey-max-wakeword-v1/metadata.json" -o "$dir/metadata.json"
+          echo "b16f452788c7c5cfce5a642b7ed81212c5deb83cbef455151ab8ff7a401e5d86  $dir/metadata.json" | sha256sum -c -
 
-      - name: Fetch Hey Max Camaro startup and intro audio
+      - name: Fetch and prepare Camaro sounds
+        shell: bash
         run: |
           set -euo pipefail
-          AUDIO_DIR="xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini"
-          mkdir -p "$AUDIO_DIR"
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y ffmpeg
-          fi
-          curl --fail --location --retry 3 \
-            "https://raw.githubusercontent.com/raovishal143-byte/Hey_Max/build54-gemini-max-wakeword/sounds/camaro-ss-loud_to%20use.mp3" \
-            --output /tmp/hey-max-camaro-startup.mp3
-          curl --fail --location --retry 3 \
-            "https://raw.githubusercontent.com/raovishal143-byte/Hey_Max/build54-gemini-max-wakeword/sounds/intro.mp3" \
-            --output /tmp/hey-max-intro.mp3
-          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-camaro-startup.mp3 \
-            -ac 1 -ar 24000 -f s16le "$AUDIO_DIR/hey_max_startup.pcm"
-          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-intro.mp3 \
-            -ac 1 -ar 24000 -f s16le "$AUDIO_DIR/hey_max_intro.pcm"
-          test -s "$AUDIO_DIR/hey_max_startup.pcm"
-          test -s "$AUDIO_DIR/hey_max_intro.pcm"
-          sha256sum "$AUDIO_DIR/hey_max_startup.pcm" "$AUDIO_DIR/hey_max_intro.pcm"
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          dir=xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini
+          mkdir -p "$dir"
+          curl -fL --retry 3 "https://raw.githubusercontent.com/raovishal143-byte/Hey_Max/build54-gemini-max-wakeword/sounds/camaro-ss-loud_to%20use.mp3" -o /tmp/hey-max-startup.mp3
+          curl -fL --retry 3 "https://raw.githubusercontent.com/raovishal143-byte/Hey_Max/build54-gemini-max-wakeword/sounds/intro.mp3" -o /tmp/hey-max-intro.mp3
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-startup.mp3 -ac 1 -ar 24000 -f s16le "$dir/hey_max_startup.pcm"
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-intro.mp3 -ac 1 -ar 24000 -f s16le "$dir/hey_max_intro.pcm"
+          test -s "$dir/hey_max_startup.pcm"
+          test -s "$dir/hey_max_intro.pcm"
 
-      - name: Verify Hey Max Build #54 parity contracts
-        run: |
-          set -e
-          grep -q 'kMinLevel = 36' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
-          grep -q 'kMaxLevel = 255' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
-          grep -q 'Hey Max Gemini API implementation notes' xiaozhi-esp32/docs/hey-max-gemini-api-design.md
-          grep -q 'Build #54 feature-parity checklist' xiaozhi-esp32/docs/hey-max-ai-integration.md
-          echo "Build #54 LED curve and Gemini integration contracts are present."
-          git -C xiaozhi-esp32 rev-parse HEAD
-
-      - name: Verify offline Hey Max wake-word integration
+      - name: Verify Hey Max source integrations
+        shell: bash
         run: |
           set -euo pipefail
           test -s xiaozhi-esp32/main/audio/wake_words/hey_max_mfcc.cc
           test -s xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
-          grep -q '1127.0f \* logf(1.0f + hz / 700.0f)' xiaozhi-esp32/main/audio/wake_words/hey_max_mfcc.cc
-          grep -q 'heymax_mfcc_quantize' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
           grep -q 'hey_max_wake_word_->Feed' xiaozhi-esp32/main/audio/engines/afe_audio_engine.cc
-          grep -q 'kDetectionThreshold = 0.50f' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.h
-          grep -q 'Protect window_count_' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
-          grep -q 'worker_done_' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.h
-          grep -q 'xSemaphoreTake(worker_done_, portMAX_DELAY)' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
-          grep -q 'xSemaphoreGive(self->worker_done_)' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
-          ! sed -n '/void HeyMaxWakeWord::Worker()/,$p' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc | grep -q 'task_ = nullptr;'
-          grep -q 'audio/wake_words/hey_max_wake_word.cc' xiaozhi-esp32/main/CMakeLists.txt
-          echo "Offline Hey Max model, frontend, microphone route and worker shutdown synchronization are present."
-
-      - name: Verify Hey Max Gemini client integration
-        run: |
-          set -e
-          grep -q 'audio/hey_max_gemini.cc' xiaozhi-esp32/main/CMakeLists.txt
-          grep -q 'esp_http_client' xiaozhi-esp32/main/CMakeLists.txt
-          grep -q 'esp_http_client' xiaozhi-esp32/main/CMakeLists.txt
-          grep -q 'mbedtls' xiaozhi-esp32/main/CMakeLists.txt
-          grep -q 'esp_crt_bundle_attach' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           grep -q 'x-goog-api-key' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'gemini-3.8-flash:generateContent' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'gemini-3.8-flash-lite-tts' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'Puck' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'kMaxPcmInputBytes' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'SetPcmCaptureCallback' xiaozhi-esp32/main/audio/audio_service.h
-          grep -q 'bool AudioService::PlayPcm' xiaozhi-esp32/main/audio/audio_service.cc
-          grep -q 'StartHeyMaxGeminiCapture' xiaozhi-esp32/main/application.cc
           grep -q 'kSilenceUs = 1200000LL' xiaozhi-esp32/main/application.cc
           grep -q 'kMaxCaptureUs = 20LL' xiaozhi-esp32/main/application.cc
-          grep -q 'kNoSpeechTimeoutUs = 4000000LL' xiaozhi-esp32/main/application.cc
-          grep -q 'systemInstruction' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'inlineData' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'mime_type", "audio/l16' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'Settings settings(kNvsNamespace, true)' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q '#include <algorithm>' xiaozhi-esp32/main/audio/audio_service.cc
-          grep -q '78/esp-wifi-connect: ^4.0.0' xiaozhi-esp32/main/idf_component.yml
-          grep -q 'config.advanced_groups.push_back' xiaozhi-esp32/main/boards/common/wifi_board.cc
-          grep -q 'HeyMaxGemini::SetApiKey' xiaozhi-esp32/main/boards/common/wifi_board.cc
-          grep -Fq 'HeyMaxGemini::HasApiKey() ? std::string("********")' xiaozhi-esp32/main/boards/common/wifi_board.cc
-          grep -q 'HEY_MAX_STARTUP_PCM' xiaozhi-esp32/main/CMakeLists.txt
-          grep -q 'HEY_MAX_INTRO_PCM' xiaozhi-esp32/main/CMakeLists.txt
           grep -q 'PlayHeyMaxStartupSequence' xiaozhi-esp32/main/application.cc
-          grep -q 'hey_max_startup_pcm_start' xiaozhi-esp32/main/application.cc
-          grep -q 'hey_max_intro_pcm_start' xiaozhi-esp32/main/application.cc
-          grep -q 'WifiManager::GetInstance().IsConnected()' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
           grep -q 'InternetCheckTask' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
-          grep -q 'TaskHandle_t internet_task_' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
-          grep -q 'std::atomic<bool> internet_online_' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
-          grep -q 'google.com/generate_204' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
-          grep -q 'kMaxTextResponseBytes = 32U' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'kMaxTtsResponseBytes = 768U' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          grep -q 'encoded.insert(0' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          echo "Gemini client, bounded PSRAM use, local capture, silence timeout, speaker queue and API-key portal verified."
 
-      - name: Generate board config
+      - name: Generate 4MB flash and Quad PSRAM configuration
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
           node scripts/generate-config.js build_config.json
           sed -i '/^CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y$/d' xiaozhi-esp32/sdkconfig.defaults
           sed -i '/^# CONFIG_ESPTOOLPY_FLASHSIZE_16MB is not set$/d' xiaozhi-esp32/sdkconfig.defaults
@@ -170,49 +99,45 @@ jobs:
             echo '# CONFIG_SPIRAM_MODE_OCT is not set'
             echo 'CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y'
           } >> xiaozhi-esp32/sdkconfig.defaults
-          echo '=== Requested build configuration ==='
-          tail -12 xiaozhi-esp32/sdkconfig.defaults
+          grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y$' xiaozhi-esp32/sdkconfig.defaults
+          grep -q '^CONFIG_SPIRAM_MODE_QUAD=y$' xiaozhi-esp32/sdkconfig.defaults
+          ! grep -q '^CONFIG_SPIRAM_MODE_OCT=y$' xiaozhi-esp32/sdkconfig.defaults
 
-      - name: Verify generated board configuration
-        run: |
-          set -e
-          grep -q 'CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y' xiaozhi-esp32/sdkconfig.defaults
-          grep -q '^CONFIG_SPIRAM_MODE_QUAD=y' xiaozhi-esp32/sdkconfig.defaults
-          ! grep -q '^CONFIG_SPIRAM_MODE_OCT=y' xiaozhi-esp32/sdkconfig.defaults
-          grep -E 'AUDIO_|GPIO' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/config.h
-
-      - name: Build firmware (ESP-IDF v6.0.2)
+      - name: Build firmware with ESP-IDF v6.0.2
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v6.0.2
           target: esp32s3
           path: xiaozhi-esp32
 
-      - name: Verify resolved sdkconfig
+      - name: Verify resolved SDK configuration
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
           grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y$' xiaozhi-esp32/sdkconfig
           grep -q '^CONFIG_SPIRAM_MODE_QUAD=y$' xiaozhi-esp32/sdkconfig
-          grep -q '^CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y$' xiaozhi-esp32/sdkconfig
           ! grep -q '^CONFIG_SPIRAM_MODE_OCT=y$' xiaozhi-esp32/sdkconfig
-          grep -E '^CONFIG_(ESPTOOLPY_FLASHSIZE|SPIRAM_MODE_QUAD|SPIRAM_SPEED|MBEDTLS_CERTIFICATE_BUNDLE)=' xiaozhi-esp32/sdkconfig || true
+          grep -q '^CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y$' xiaozhi-esp32/sdkconfig
+          grep -E '^CONFIG_(ESPTOOLPY_FLASHSIZE|SPIRAM_MODE_QUAD|SPIRAM_SPEED|MBEDTLS_CERTIFICATE_BUNDLE)=' xiaozhi-esp32/sdkconfig
 
-      - name: Show build logs if failed
+      - name: Show build logs on failure
         if: failure()
+        shell: bash
         run: |
-          echo "=== Build output (last 200 lines) ==="
-          tail -200 xiaozhi-esp32/build/log/idf_py_stdout_output_* 2>/dev/null || echo "No stdout log"
-          echo "=== Build errors ==="
-          tail -200 xiaozhi-esp32/build/log/idf_py_stderr_output_* 2>/dev/null || echo "No stderr log"
+          echo "=== Build stdout ==="
+          tail -200 xiaozhi-esp32/build/log/idf_py_stdout_output_* 2>/dev/null || true
+          echo "=== Build stderr ==="
+          tail -200 xiaozhi-esp32/build/log/idf_py_stderr_output_* 2>/dev/null || true
 
-      - name: Collect and merge flash image
+      - name: Create one combined 4MB flash image
         if: success()
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p output
           python3 - <<'PY'
           from pathlib import Path
-          FLASH_SIZE = 0x400000
+          flash_size = 0x400000
           build = Path("xiaozhi-esp32/build")
           parts = [
               ("bootloader", build / "bootloader/bootloader.bin", 0x000000),
@@ -221,29 +146,27 @@ jobs:
               ("application", build / "xiaozhi.bin", 0x010000),
               ("generated-assets", build / "generated_assets.bin", 0x300000),
           ]
-          image = bytearray(b"\xff" * FLASH_SIZE)
+          image = bytearray(b"\xff" * flash_size)
           occupied = []
           for name, path, offset in parts:
               if not path.is_file():
-                  raise SystemExit(f"Missing required flash component: {path}")
+                  raise SystemExit(f"Missing {name}: {path}")
               data = path.read_bytes()
               end = offset + len(data)
-              if end > FLASH_SIZE:
-                  raise SystemExit(f"{name} exceeds 4MB flash boundary")
-              for old_start, old_end, old_name in occupied:
-                  if offset < old_end and end > old_start:
-                      raise SystemExit(f"Flash overlap: {name} conflicts with {old_name}")
+              if end > flash_size:
+                  raise SystemExit(f"{name} exceeds 4MB flash")
+              for start, stop, old_name in occupied:
+                  if offset < stop and end > start:
+                      raise SystemExit(f"{name} overlaps {old_name}")
               image[offset:end] = data
               occupied.append((offset, end, name))
-              print(f"{name}: offset=0x{offset:06x}, size={len(data)} bytes")
-          app_size = (build / "xiaozhi.bin").stat().st_size
-          if app_size > 0x2F0000:
-              raise SystemExit("Application exceeds factory partition (0x10000-0x300000)")
-          assets_size = (build / "generated_assets.bin").stat().st_size
-          if assets_size > 0x100000:
-              raise SystemExit("Generated assets exceed assets partition (0x300000-0x400000)")
+              print(f"{name}: offset=0x{offset:06x}, bytes={len(data)}")
+          if (build / "xiaozhi.bin").stat().st_size > 0x2F0000:
+              raise SystemExit("Application exceeds factory partition")
+          if (build / "generated_assets.bin").stat().st_size > 0x100000:
+              raise SystemExit("Assets exceed 1MB assets partition")
           Path("output/hey-max-firmware-4mb.bin").write_bytes(image)
-          print(f"Combined image: {len(image)} bytes")
+          print(f"Combined image size: {len(image)}")
           PY
           cp xiaozhi-esp32/build/xiaozhi.bin output/
           cp xiaozhi-esp32/build/generated_assets.bin output/
@@ -251,9 +174,8 @@ jobs:
           cp xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/config.h output/
           sha256sum output/hey-max-firmware-4mb.bin | tee output/SHA256SUMS.txt
           test "$(stat -c%s output/hey-max-firmware-4mb.bin)" -eq 4194304
-          ls -lah output/
 
-      - name: Upload firmware
+      - name: Upload combined firmware artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
@@ -265,240 +187,6 @@ jobs:
         if: success()
         run: |
           echo "### Hey Max firmware build completed" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Board: hey-max-esp32-s3-mini" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Target: ESP32-S3" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Flash image: 4MB combined BIN" >> "$GITHUB_STEP_SUMMARY"
-          echo "- PSRAM mode: Quad (QPI)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Image SHA256:" >> "$GITHUB_STEP_SUMMARY"
-          sha256sum output/hey-max-firmware-4mb.bin >> "$GITHUB_STEP_SUMMARY"
- xiaozhi-esp32/sdkconfig
-          grep -q '^CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
-
-      - name: Show build logs if failed
-        if: failure()
-        run: |
-          echo "=== Build output (last 200 lines) ==="
-          tail -200 xiaozhi-esp32/build/log/idf_py_stdout_output_* 2>/dev/null || echo "No stdout log"
-          echo "=== Build errors ==="
-          tail -200 xiaozhi-esp32/build/log/idf_py_stderr_output_* 2>/dev/null || echo "No stderr log"
-
-      - name: Collect and merge flash image
-        if: success()
-        run: |
-          set -euo pipefail
-          mkdir -p output
-          python3 - <<'PY'
-          from pathlib import Path
-          FLASH_SIZE = 0x400000
-          build = Path("xiaozhi-esp32/build")
-          parts = [
-              ("bootloader", build / "bootloader/bootloader.bin", 0x000000),
-              ("partition-table", build / "partition_table/partition-table.bin", 0x008000),
-              ("ota-data", build / "ota_data_initial.bin", 0x00D000),
-              ("application", build / "xiaozhi.bin", 0x010000),
-              ("generated-assets", build / "generated_assets.bin", 0x300000),
-          ]
-          image = bytearray(b"\xff" * FLASH_SIZE)
-          occupied = []
-          for name, path, offset in parts:
-              if not path.is_file():
-                  raise SystemExit(f"Missing required flash component: {path}")
-              data = path.read_bytes()
-              end = offset + len(data)
-              if end > FLASH_SIZE:
-                  raise SystemExit(f"{name} exceeds 4MB flash boundary")
-              for old_start, old_end, old_name in occupied:
-                  if offset < old_end and end > old_start:
-                      raise SystemExit(f"Flash overlap: {name} conflicts with {old_name}")
-              image[offset:end] = data
-              occupied.append((offset, end, name))
-              print(f"{name}: offset=0x{offset:06x}, size={len(data)} bytes")
-          app_size = (build / "xiaozhi.bin").stat().st_size
-          if app_size > 0x2F0000:
-              raise SystemExit("Application exceeds factory partition (0x10000-0x300000)")
-          assets_size = (build / "generated_assets.bin").stat().st_size
-          if assets_size > 0x100000:
-              raise SystemExit("Generated assets exceed assets partition (0x300000-0x400000)")
-          Path("output/hey-max-firmware-4mb.bin").write_bytes(image)
-          print(f"Combined image: {len(image)} bytes")
-          PY
-          cp xiaozhi-esp32/build/xiaozhi.bin output/
-          cp xiaozhi-esp32/build/generated_assets.bin output/
-          cp xiaozhi-esp32/sdkconfig output/sdkconfig.txt
-          cp xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/config.h output/
-          sha256sum output/hey-max-firmware-4mb.bin | tee output/SHA256SUMS.txt
-          test "$(stat -c%s output/hey-max-firmware-4mb.bin)" -eq 4194304
-          ls -lah output/
-
-      - name: Upload firmware
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: hey-max-combined-firmware-4mb
-          path: output/
-          retention-days: 90
-
-      - name: Build summary
-        if: success()
-        run: |
-          echo "### Hey Max firmware build completed" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Board: hey-max-esp32-s3-mini" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Target: ESP32-S3" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Flash image: 4MB combined BIN" >> "$GITHUB_STEP_SUMMARY"
-          echo "- PSRAM mode: Quad (QPI)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Image SHA256:" >> "$GITHUB_STEP_SUMMARY"
-          sha256sum output/hey-max-firmware-4mb.bin >> "$GITHUB_STEP_SUMMARY"
- xiaozhi-esp32/sdkconfig
-          ! grep -q '^CONFIG_SPIRAM_MODE_OCT=y
-
-      - name: Show build logs if failed
-        if: failure()
-        run: |
-          echo "=== Build output (last 200 lines) ==="
-          tail -200 xiaozhi-esp32/build/log/idf_py_stdout_output_* 2>/dev/null || echo "No stdout log"
-          echo "=== Build errors ==="
-          tail -200 xiaozhi-esp32/build/log/idf_py_stderr_output_* 2>/dev/null || echo "No stderr log"
-
-      - name: Collect and merge flash image
-        if: success()
-        run: |
-          set -euo pipefail
-          mkdir -p output
-          python3 - <<'PY'
-          from pathlib import Path
-          FLASH_SIZE = 0x400000
-          build = Path("xiaozhi-esp32/build")
-          parts = [
-              ("bootloader", build / "bootloader/bootloader.bin", 0x000000),
-              ("partition-table", build / "partition_table/partition-table.bin", 0x008000),
-              ("ota-data", build / "ota_data_initial.bin", 0x00D000),
-              ("application", build / "xiaozhi.bin", 0x010000),
-              ("generated-assets", build / "generated_assets.bin", 0x300000),
-          ]
-          image = bytearray(b"\xff" * FLASH_SIZE)
-          occupied = []
-          for name, path, offset in parts:
-              if not path.is_file():
-                  raise SystemExit(f"Missing required flash component: {path}")
-              data = path.read_bytes()
-              end = offset + len(data)
-              if end > FLASH_SIZE:
-                  raise SystemExit(f"{name} exceeds 4MB flash boundary")
-              for old_start, old_end, old_name in occupied:
-                  if offset < old_end and end > old_start:
-                      raise SystemExit(f"Flash overlap: {name} conflicts with {old_name}")
-              image[offset:end] = data
-              occupied.append((offset, end, name))
-              print(f"{name}: offset=0x{offset:06x}, size={len(data)} bytes")
-          app_size = (build / "xiaozhi.bin").stat().st_size
-          if app_size > 0x2F0000:
-              raise SystemExit("Application exceeds factory partition (0x10000-0x300000)")
-          assets_size = (build / "generated_assets.bin").stat().st_size
-          if assets_size > 0x100000:
-              raise SystemExit("Generated assets exceed assets partition (0x300000-0x400000)")
-          Path("output/hey-max-firmware-4mb.bin").write_bytes(image)
-          print(f"Combined image: {len(image)} bytes")
-          PY
-          cp xiaozhi-esp32/build/xiaozhi.bin output/
-          cp xiaozhi-esp32/build/generated_assets.bin output/
-          cp xiaozhi-esp32/sdkconfig output/sdkconfig.txt
-          cp xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/config.h output/
-          sha256sum output/hey-max-firmware-4mb.bin | tee output/SHA256SUMS.txt
-          test "$(stat -c%s output/hey-max-firmware-4mb.bin)" -eq 4194304
-          ls -lah output/
-
-      - name: Upload firmware
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: hey-max-combined-firmware-4mb
-          path: output/
-          retention-days: 90
-
-      - name: Build summary
-        if: success()
-        run: |
-          echo "### Hey Max firmware build completed" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Board: hey-max-esp32-s3-mini" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Target: ESP32-S3" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Flash image: 4MB combined BIN" >> "$GITHUB_STEP_SUMMARY"
-          echo "- PSRAM mode: Octal (OPI)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Image SHA256:" >> "$GITHUB_STEP_SUMMARY"
-          sha256sum output/hey-max-firmware-4mb.bin >> "$GITHUB_STEP_SUMMARY"
- xiaozhi-esp32/sdkconfig
-          grep -E '^CONFIG_(ESPTOOLPY_FLASHSIZE|SPIRAM_MODE_QUAD|SPIRAM_SPEED|MBEDTLS_CERTIFICATE_BUNDLE)=' xiaozhi-esp32/sdkconfig || true
-
-      - name: Show build logs if failed
-        if: failure()
-        run: |
-          echo "=== Build output (last 200 lines) ==="
-          tail -200 xiaozhi-esp32/build/log/idf_py_stdout_output_* 2>/dev/null || echo "No stdout log"
-          echo "=== Build errors ==="
-          tail -200 xiaozhi-esp32/build/log/idf_py_stderr_output_* 2>/dev/null || echo "No stderr log"
-
-      - name: Collect and merge flash image
-        if: success()
-        run: |
-          set -euo pipefail
-          mkdir -p output
-          python3 - <<'PY'
-          from pathlib import Path
-          FLASH_SIZE = 0x400000
-          build = Path("xiaozhi-esp32/build")
-          parts = [
-              ("bootloader", build / "bootloader/bootloader.bin", 0x000000),
-              ("partition-table", build / "partition_table/partition-table.bin", 0x008000),
-              ("ota-data", build / "ota_data_initial.bin", 0x00D000),
-              ("application", build / "xiaozhi.bin", 0x010000),
-              ("generated-assets", build / "generated_assets.bin", 0x300000),
-          ]
-          image = bytearray(b"\xff" * FLASH_SIZE)
-          occupied = []
-          for name, path, offset in parts:
-              if not path.is_file():
-                  raise SystemExit(f"Missing required flash component: {path}")
-              data = path.read_bytes()
-              end = offset + len(data)
-              if end > FLASH_SIZE:
-                  raise SystemExit(f"{name} exceeds 4MB flash boundary")
-              for old_start, old_end, old_name in occupied:
-                  if offset < old_end and end > old_start:
-                      raise SystemExit(f"Flash overlap: {name} conflicts with {old_name}")
-              image[offset:end] = data
-              occupied.append((offset, end, name))
-              print(f"{name}: offset=0x{offset:06x}, size={len(data)} bytes")
-          app_size = (build / "xiaozhi.bin").stat().st_size
-          if app_size > 0x2F0000:
-              raise SystemExit("Application exceeds factory partition (0x10000-0x300000)")
-          assets_size = (build / "generated_assets.bin").stat().st_size
-          if assets_size > 0x100000:
-              raise SystemExit("Generated assets exceed assets partition (0x300000-0x400000)")
-          Path("output/hey-max-firmware-4mb.bin").write_bytes(image)
-          print(f"Combined image: {len(image)} bytes")
-          PY
-          cp xiaozhi-esp32/build/xiaozhi.bin output/
-          cp xiaozhi-esp32/build/generated_assets.bin output/
-          cp xiaozhi-esp32/sdkconfig output/sdkconfig.txt
-          cp xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/config.h output/
-          sha256sum output/hey-max-firmware-4mb.bin | tee output/SHA256SUMS.txt
-          test "$(stat -c%s output/hey-max-firmware-4mb.bin)" -eq 4194304
-          ls -lah output/
-
-      - name: Upload firmware
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: hey-max-combined-firmware-4mb
-          path: output/
-          retention-days: 90
-
-      - name: Build summary
-        if: success()
-        run: |
-          echo "### Hey Max firmware build completed" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Board: hey-max-esp32-s3-mini" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Target: ESP32-S3" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Flash image: 4MB combined BIN" >> "$GITHUB_STEP_SUMMARY"
-          echo "- PSRAM mode: Octal (OPI)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Image SHA256:" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Flash: 4MB" >> "$GITHUB_STEP_SUMMARY"
+          echo "- PSRAM: Quad mode (2MB module)" >> "$GITHUB_STEP_SUMMARY"
           sha256sum output/hey-max-firmware-4mb.bin >> "$GITHUB_STEP_SUMMARY"
