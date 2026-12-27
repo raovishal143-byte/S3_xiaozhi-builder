@@ -115,6 +115,7 @@ jobs:
           set -e
           grep -q 'audio/hey_max_gemini.cc' xiaozhi-esp32/main/CMakeLists.txt
           grep -q 'esp_http_client' xiaozhi-esp32/main/CMakeLists.txt
+          grep -q 'mbedtls' xiaozhi-esp32/main/CMakeLists.txt
           grep -q 'esp_crt_bundle_attach' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           grep -q 'x-goog-api-key' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           grep -q 'gemini-3.8-flash:generateContent' xiaozhi-esp32/main/audio/hey_max_gemini.cc
