@@ -1,6 +1,4 @@
-# Build XiaoZhi ESP32 Firmware
-# Triggered manually via workflow_dispatch or via GitHub API
-
+# Build XiaoZhi ESP32 Firmware for Hey Max
 name: Build XiaoZhi Firmware
 
 on:
@@ -9,22 +7,22 @@ on:
   workflow_dispatch:
     inputs:
       board:
-        description: 'Board type (directory name under main/boards/)'
+        description: 'Board type'
         required: true
         type: string
         default: 'hey-max-esp32-s3-mini'
       chip:
-        description: 'ESP32 chip target (esp32, esp32s3, esp32c3, esp32c5, esp32c6, esp32p4)'
+        description: 'ESP32 target'
         required: true
         type: string
         default: 'esp32s3'
       config_json:
-        description: 'Board config as JSON (pins, display, language, extra_pins)'
+        description: 'Board config JSON'
         required: false
         type: string
         default: '{}'
       language:
-        description: 'UI language code'
+        description: 'UI language'
         required: false
         type: string
         default: 'en_US'
@@ -33,7 +31,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-
     steps:
       - name: Checkout with submodules
         uses: actions/checkout@v4
@@ -48,33 +45,30 @@ jobs:
 
       - name: Generate board config
         run: |
-          echo "Using build_config.json"
+          set -e
           node scripts/generate-config.js build_config.json
-
-          echo "Applying ESP32-S3-Zero 4MB Flash setting"
           sed -i '/^CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y$/d' xiaozhi-esp32/sdkconfig.defaults
           sed -i '/^# CONFIG_ESPTOOLPY_FLASHSIZE_16MB is not set$/d' xiaozhi-esp32/sdkconfig.defaults
-          echo "# CONFIG_ESPTOOLPY_FLASHSIZE_16MB is not set" >> xiaozhi-esp32/sdkconfig.defaults
-          echo "CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y" >> xiaozhi-esp32/sdkconfig.defaults
-
-          echo "Applying Hey Max 4MB flash, 4MB partition map, and Quad PSRAM"
+          sed -i '/^CONFIG_SPIRAM_MODE_QUAD=y$/d' xiaozhi-esp32/sdkconfig.defaults
           sed -i '/^CONFIG_SPIRAM_MODE_OCT=y$/d' xiaozhi-esp32/sdkconfig.defaults
           sed -i '/^CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=/d' xiaozhi-esp32/sdkconfig.defaults
-          echo 'CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y' >> xiaozhi-esp32/sdkconfig.defaults
-          echo 'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v2/4m.csv"' >> xiaozhi-esp32/sdkconfig.defaults
-          echo 'CONFIG_SPIRAM_MODE_QUAD=y' >> xiaozhi-esp32/sdkconfig.defaults
-          grep -E 'CONFIG_SPIRAM=|CONFIG_SPIRAM_MODE_QUAD=|CONFIG_SPIRAM_SPEED_80M=|CONFIG_ESPTOOLPY_FLASHSIZE_4MB=|CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=' xiaozhi-esp32/sdkconfig.defaults
+          {
+            echo '# CONFIG_ESPTOOLPY_FLASHSIZE_16MB is not set'
+            echo 'CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y'
+            echo 'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v2/4m.csv"'
+            echo '# CONFIG_SPIRAM_MODE_QUAD is not set'
+            echo 'CONFIG_SPIRAM_MODE_OCT=y'
+          } >> xiaozhi-esp32/sdkconfig.defaults
+          echo '=== Requested build configuration ==='
+          tail -12 xiaozhi-esp32/sdkconfig.defaults
 
-      - name: Verify generated config
+      - name: Verify generated board configuration
         run: |
-          echo "=== config.h (first 60 lines) ==="
-          head -60 xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/config.h
-          echo ""
-          echo "=== sdkconfig.defaults (last 30 lines) ==="
-          tail -30 xiaozhi-esp32/sdkconfig.defaults
-          echo ""
-          echo "=== sdkconfig.defaults line count ==="
-          wc -l xiaozhi-esp32/sdkconfig.defaults
+          set -e
+          grep -q 'CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y' xiaozhi-esp32/sdkconfig.defaults
+          grep -q 'CONFIG_SPIRAM_MODE_OCT=y' xiaozhi-esp32/sdkconfig.defaults
+          ! grep -q '^CONFIG_SPIRAM_MODE_QUAD=y' xiaozhi-esp32/sdkconfig.defaults
+          grep -E 'AUDIO_|GPIO' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/config.h
 
       - name: Build firmware (ESP-IDF v6.0.2)
         uses: espressif/esp-idf-ci-action@v1
@@ -82,6 +76,14 @@ jobs:
           esp_idf_version: v6.0.2
           target: esp32s3
           path: xiaozhi-esp32
+
+      - name: Verify resolved sdkconfig
+        run: |
+          set -e
+          grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y$' xiaozhi-esp32/sdkconfig
+          grep -q '^CONFIG_SPIRAM_MODE_OCT=y$' xiaozhi-esp32/sdkconfig
+          ! grep -q '^CONFIG_SPIRAM_MODE_QUAD=y$' xiaozhi-esp32/sdkconfig
+          grep -E '^CONFIG_(ESPTOOLPY_FLASHSIZE|SPIRAM_MODE_OCT|SPIRAM_SPEED)=' xiaozhi-esp32/sdkconfig || true
 
       - name: Show build logs if failed
         if: failure()
@@ -91,34 +93,69 @@ jobs:
           echo "=== Build errors ==="
           tail -200 xiaozhi-esp32/build/log/idf_py_stderr_output_* 2>/dev/null || echo "No stderr log"
 
-      - name: Collect build artifacts
+      - name: Collect and merge flash image
         if: success()
         run: |
+          set -euo pipefail
           mkdir -p output
-          cp xiaozhi-esp32/build/*.bin output/ 2>/dev/null || true
-          cp xiaozhi-esp32/build/bootloader/*.bin output/ 2>/dev/null || true
-          cp xiaozhi-esp32/build/partition_table/*.bin output/ 2>/dev/null || true
-          cp xiaozhi-esp32/sdkconfig output/sdkconfig.txt 2>/dev/null || true
-          cp xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/config.h output/ 2>/dev/null || true
-          ls -la output/
+          python3 - <<'PY'
+          from pathlib import Path
+          FLASH_SIZE = 0x400000
+          build = Path("xiaozhi-esp32/build")
+          parts = [
+              ("bootloader", build / "bootloader/bootloader.bin", 0x000000),
+              ("partition-table", build / "partition_table/partition-table.bin", 0x008000),
+              ("ota-data", build / "ota_data_initial.bin", 0x00D000),
+              ("application", build / "xiaozhi.bin", 0x010000),
+              ("generated-assets", build / "generated_assets.bin", 0x300000),
+          ]
+          image = bytearray(b"\xff" * FLASH_SIZE)
+          occupied = []
+          for name, path, offset in parts:
+              if not path.is_file():
+                  raise SystemExit(f"Missing required flash component: {path}")
+              data = path.read_bytes()
+              end = offset + len(data)
+              if end > FLASH_SIZE:
+                  raise SystemExit(f"{name} exceeds 4MB flash boundary")
+              for old_start, old_end, old_name in occupied:
+                  if offset < old_end and end > old_start:
+                      raise SystemExit(f"Flash overlap: {name} conflicts with {old_name}")
+              image[offset:end] = data
+              occupied.append((offset, end, name))
+              print(f"{name}: offset=0x{offset:06x}, size={len(data)} bytes")
+          app_size = (build / "xiaozhi.bin").stat().st_size
+          if app_size > 0x2F0000:
+              raise SystemExit("Application exceeds factory partition (0x10000-0x300000)")
+          assets_size = (build / "generated_assets.bin").stat().st_size
+          if assets_size > 0x100000:
+              raise SystemExit("Generated assets exceed assets partition (0x300000-0x400000)")
+          Path("output/hey-max-firmware-4mb.bin").write_bytes(image)
+          print(f"Combined image: {len(image)} bytes")
+          PY
+          cp xiaozhi-esp32/build/xiaozhi.bin output/
+          cp xiaozhi-esp32/build/generated_assets.bin output/
+          cp xiaozhi-esp32/sdkconfig output/sdkconfig.txt
+          cp xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/config.h output/
+          sha256sum output/hey-max-firmware-4mb.bin | tee output/SHA256SUMS.txt
+          test "$(stat -c%s output/hey-max-firmware-4mb.bin)" -eq 4194304
+          ls -lah output/
 
       - name: Upload firmware
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: xiaozhi-firmware-hey-max-esp32-s3-mini-esp32s3
+          name: hey-max-combined-firmware-4mb
           path: output/
           retention-days: 90
 
       - name: Build summary
         if: success()
         run: |
-          FW_SIZE=$(du -sh xiaozhi-esp32/build/*.bin 2>/dev/null | head -1 | cut -f1 || echo "unknown")
-          echo "### ✅ Firmware Built :rocket:" >> $GITHUB_STEP_SUMMARY
-          echo "- **Board:** hey-max-esp32-s3-mini" >> $GITHUB_STEP_SUMMARY
-          echo "- **Chip:** esp32s3" >> $GITHUB_STEP_SUMMARY
-          echo "- **Language:** en_US" >> $GITHUB_STEP_SUMMARY
-          echo "- **Binaries:** $FW_SIZE" >> $GITHUB_STEP_SUMMARY
-          echo "- **Chip:** esp32s3" >> $GITHUB_STEP_SUMMARY
-          echo "- **Language:** en_US" >> $GITHUB_STEP_SUMMARY
-          echo "- **Binaries:** $FW_SIZE" >> $GITHUB_STEP_SUMMARY
+          echo "### Hey Max firmware build completed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Board: hey-max-esp32-s3-mini" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Target: ESP32-S3" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Flash image: 4MB combined BIN" >> "$GITHUB_STEP_SUMMARY"
+          echo "- PSRAM mode: Octal (OPI)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image SHA256:" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum output/hey-max-firmware-4mb.bin >> "$GITHUB_STEP_SUMMARY"
