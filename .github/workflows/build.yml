@@ -145,6 +145,8 @@ jobs:
           grep -q 'hey_max_intro_pcm_start' xiaozhi-esp32/main/application.cc
           grep -q 'WifiManager::GetInstance().IsConnected()' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
           grep -q 'InternetCheckTask' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
+          grep -q 'TaskHandle_t internet_task_' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
+          grep -q 'std::atomic<bool> internet_online_' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
           grep -q 'google.com/generate_204' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
           grep -q 'kMaxTextResponseBytes = 32U' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           grep -q 'kMaxTtsResponseBytes = 768U' xiaozhi-esp32/main/audio/hey_max_gemini.cc
