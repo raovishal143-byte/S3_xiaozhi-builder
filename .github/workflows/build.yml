@@ -3,7 +3,7 @@ name: Build XiaoZhi Firmware
 
 on:
   push:
-    branches: [ "hey-max-foundation" ]
+    branches: [ "hey-max-ai-integration" ]
   workflow_dispatch:
     inputs:
       board:
@@ -39,9 +39,9 @@ jobs:
 
       - name: Checkout Hey Max XiaoZhi board branch
         run: |
-          git -C xiaozhi-esp32 fetch --depth=1 https://github.com/raovishal143-byte/xiaozhi-esp32.git hey-max-foundation
+          git -C xiaozhi-esp32 fetch --depth=1 https://github.com/raovishal143-byte/xiaozhi-esp32.git hey-max-ai-integration
           git -C xiaozhi-esp32 checkout --detach FETCH_HEAD
-          echo "Using Hey Max XiaoZhi foundation commit: $(git -C xiaozhi-esp32 rev-parse HEAD)"
+          echo "Using Hey Max AI integration commit: $(git -C xiaozhi-esp32 rev-parse HEAD)"
 
       - name: Generate board config
         run: |
