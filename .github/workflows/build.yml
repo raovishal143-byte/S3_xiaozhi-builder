@@ -98,7 +98,14 @@ jobs:
           grep -q 'gemini-3.8-flash-lite-tts' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           grep -q 'Puck' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           grep -q 'kMaxPcmInputBytes' xiaozhi-esp32/main/audio/hey_max_gemini.cc
-          echo "Gemini HTTPS client, API-key header, PCM request bounds and TTS path verified."
+          grep -q 'SetPcmCaptureCallback' xiaozhi-esp32/main/audio/audio_service.h
+          grep -q 'bool AudioService::PlayPcm' xiaozhi-esp32/main/audio/audio_service.cc
+          grep -q 'StartHeyMaxGeminiCapture' xiaozhi-esp32/main/application.cc
+          grep -q 'kSilenceUs = 1200000LL' xiaozhi-esp32/main/application.cc
+          grep -q 'kMaxCaptureUs = 20LL' xiaozhi-esp32/main/application.cc
+          grep -q 'systemInstruction' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          grep -q 'inlineData' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          echo "Gemini client, local PCM capture, silence timeout and speaker queue verified."
 
       - name: Generate board config
         run: |
