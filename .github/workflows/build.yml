@@ -113,7 +113,10 @@ jobs:
           grep -q 'config.advanced_groups.push_back' xiaozhi-esp32/main/boards/common/wifi_board.cc
           grep -q 'HeyMaxGemini::SetApiKey' xiaozhi-esp32/main/boards/common/wifi_board.cc
           grep -Fq 'HeyMaxGemini::HasApiKey() ? std::string("********")' xiaozhi-esp32/main/boards/common/wifi_board.cc
-          echo "Gemini client, local PCM capture, silence timeout, speaker queue and API-key portal verified."
+          grep -q 'kMaxTextResponseBytes = 32U' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          grep -q 'kMaxTtsResponseBytes = 768U' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          grep -q 'encoded.insert(0' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          echo "Gemini client, bounded PSRAM use, local capture, silence timeout, speaker queue and API-key portal verified."
 
       - name: Generate board config
         run: |
