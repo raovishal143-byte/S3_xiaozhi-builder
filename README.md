@@ -48,3 +48,8 @@ gh workflow run build.yml \
 ## License
 
 XiaoZhi ESP32: MIT-0 | Builder tool: MIT
+
+
+## Hey Max integration branch
+
+The builder checks out the matching `hey-max-ai-integration` branch from `raovishal143-byte/xiaozhi-esp32`. Recent integration commits include the Build #54 synchronized LED breathing curve and the current Gemini text/TTS model contract. A successful compile validates firmware integration only; microphone wake-word and cloud speech still require runtime acceptance tests.
