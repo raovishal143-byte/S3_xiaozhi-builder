@@ -103,8 +103,10 @@ jobs:
           grep -q 'StartHeyMaxGeminiCapture' xiaozhi-esp32/main/application.cc
           grep -q 'kSilenceUs = 1200000LL' xiaozhi-esp32/main/application.cc
           grep -q 'kMaxCaptureUs = 20LL' xiaozhi-esp32/main/application.cc
+          grep -q 'kNoSpeechTimeoutUs = 4000000LL' xiaozhi-esp32/main/application.cc
           grep -q 'systemInstruction' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           grep -q 'inlineData' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          grep -q 'mime_type", "audio/l16' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           echo "Gemini client, local PCM capture, silence timeout and speaker queue verified."
 
       - name: Generate board config
