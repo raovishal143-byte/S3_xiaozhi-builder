@@ -60,6 +60,29 @@ jobs:
           echo "b16f452788c7c5cfce5a642b7ed81212c5deb83cbef455151ab8ff7a401e5d86  $MODEL_DIR/metadata.json" | sha256sum --check
           grep -q '"suggested_threshold": 0.5' "$MODEL_DIR/metadata.json"
 
+      - name: Fetch Hey Max Camaro startup and intro audio
+        run: |
+          set -euo pipefail
+          AUDIO_DIR="xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini"
+          mkdir -p "$AUDIO_DIR"
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/raovishal143-byte/Hey_Max/build54-gemini-max-wakeword/sounds/camaro-ss-loud_to%20use.mp3" \
+            --output /tmp/hey-max-camaro-startup.mp3
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/raovishal143-byte/Hey_Max/build54-gemini-max-wakeword/sounds/intro.mp3" \
+            --output /tmp/hey-max-intro.mp3
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-camaro-startup.mp3 \
+            -ac 1 -ar 24000 -f s16le "$AUDIO_DIR/hey_max_startup.pcm"
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/hey-max-intro.mp3 \
+            -ac 1 -ar 24000 -f s16le "$AUDIO_DIR/hey_max_intro.pcm"
+          test -s "$AUDIO_DIR/hey_max_startup.pcm"
+          test -s "$AUDIO_DIR/hey_max_intro.pcm"
+          sha256sum "$AUDIO_DIR/hey_max_startup.pcm" "$AUDIO_DIR/hey_max_intro.pcm"
+
       - name: Verify Hey Max Build #54 parity contracts
         run: |
           set -e
@@ -113,6 +136,9 @@ jobs:
           grep -q 'config.advanced_groups.push_back' xiaozhi-esp32/main/boards/common/wifi_board.cc
           grep -q 'HeyMaxGemini::SetApiKey' xiaozhi-esp32/main/boards/common/wifi_board.cc
           grep -Fq 'HeyMaxGemini::HasApiKey() ? std::string("********")' xiaozhi-esp32/main/boards/common/wifi_board.cc
+          grep -q 'HEY_MAX_STARTUP_PCM' xiaozhi-esp32/main/CMakeLists.txt
+          grep -q 'HEY_MAX_INTRO_PCM' xiaozhi-esp32/main/CMakeLists.txt
+          grep -q 'PlayHeyMaxStartupSequence' xiaozhi-esp32/main/application.cc
           grep -q 'kMaxTextResponseBytes = 32U' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           grep -q 'kMaxTtsResponseBytes = 768U' xiaozhi-esp32/main/audio/hey_max_gemini.cc
           grep -q 'encoded.insert(0' xiaozhi-esp32/main/audio/hey_max_gemini.cc
