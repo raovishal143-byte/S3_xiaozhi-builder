@@ -90,6 +90,10 @@ jobs:
           sed -i '/^# CONFIG_ESPTOOLPY_FLASHSIZE_16MB is not set$/d' xiaozhi-esp32/sdkconfig.defaults
           sed -i '/^CONFIG_SPIRAM_MODE_QUAD=y$/d' xiaozhi-esp32/sdkconfig.defaults
           sed -i '/^CONFIG_SPIRAM_MODE_OCT=y$/d' xiaozhi-esp32/sdkconfig.defaults
+          sed -i '/^CONFIG_SPIRAM_TYPE_AUTO=y$/d' xiaozhi-esp32/sdkconfig.defaults
+          sed -i '/^CONFIG_SPIRAM_TYPE_ESPPSRAM16=y$/d' xiaozhi-esp32/sdkconfig.defaults
+          sed -i '/^CONFIG_SPIRAM_TYPE_ESPPSRAM32=y$/d' xiaozhi-esp32/sdkconfig.defaults
+          sed -i '/^CONFIG_SPIRAM_TYPE_ESPPSRAM64=y$/d' xiaozhi-esp32/sdkconfig.defaults
           sed -i '/^CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=/d' xiaozhi-esp32/sdkconfig.defaults
           {
             echo '# CONFIG_ESPTOOLPY_FLASHSIZE_16MB is not set'
@@ -97,6 +101,8 @@ jobs:
             echo 'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v2/4m.csv"'
             echo 'CONFIG_SPIRAM_MODE_QUAD=y'
             echo '# CONFIG_SPIRAM_MODE_OCT is not set'
+            echo 'CONFIG_SPIRAM_TYPE_ESPPSRAM16=y'
+            echo '# CONFIG_SPIRAM_TYPE_AUTO is not set'
             echo 'CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y'
           } >> xiaozhi-esp32/sdkconfig.defaults
           grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y$' xiaozhi-esp32/sdkconfig.defaults
@@ -120,7 +126,9 @@ jobs:
           grep -Fq 'CONFIG_ESPTOOLPY_FLASHSIZE="4MB"' xiaozhi-esp32/sdkconfig
           grep -q "CONFIG_SPIRAM_MODE_QUAD=y" xiaozhi-esp32/sdkconfig
           ! grep -q "CONFIG_SPIRAM_MODE_OCT=y" xiaozhi-esp32/sdkconfig
-          grep -E '^(CONFIG_ESPTOOLPY_FLASHSIZE|CONFIG_SPIRAM_MODE_QUAD|CONFIG_SPIRAM_MODE_OCT|CONFIG_MBEDTLS_CERTIFICATE_BUNDLE)' xiaozhi-esp32/sdkconfig.defaults || true
+          grep -q "CONFIG_SPIRAM_TYPE_ESPPSRAM16=y" xiaozhi-esp32/sdkconfig
+          ! grep -q "CONFIG_SPIRAM_TYPE_AUTO=y" xiaozhi-esp32/sdkconfig
+          grep -E '^(CONFIG_ESPTOOLPY_FLASHSIZE|CONFIG_SPIRAM_MODE_QUAD|CONFIG_SPIRAM_MODE_OCT|CONFIG_SPIRAM_TYPE_ESPPSRAM16|CONFIG_SPIRAM_TYPE_AUTO|CONFIG_MBEDTLS_CERTIFICATE_BUNDLE)' xiaozhi-esp32/sdkconfig.defaults || true
 
       - name: Show build logs on failure
         if: failure()
