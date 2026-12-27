@@ -83,6 +83,7 @@ jobs:
           grep -q 'led_strip_new_rmt_device' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
           grep -q 'HeyMaxSetVoiceLedLevel' xiaozhi-esp32/main/application.cc
           grep -q 'on_output_level' xiaozhi-esp32/main/audio/audio_service.h
+          grep -Fq 'scaled_level > 255 ? 255 : scaled_level' xiaozhi-esp32/main/audio/audio_service.cc
           grep -q 'PlayHeyMaxStartupSequence' xiaozhi-esp32/main/application.cc
           grep -q 'while (!HeyMaxInternetOnline())' xiaozhi-esp32/main/application.cc
           grep -q 'bool HeyMaxInternetOnline()' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
