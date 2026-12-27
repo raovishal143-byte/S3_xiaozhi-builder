@@ -108,6 +108,19 @@ jobs:
           grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y$' xiaozhi-esp32/sdkconfig.defaults
           grep -q '^CONFIG_SPIRAM_MODE_QUAD=y$' xiaozhi-esp32/sdkconfig.defaults
           ! grep -q "CONFIG_SPIRAM_MODE_OCT=y" xiaozhi-esp32/sdkconfig.defaults
+          # The ESP-IDF action also merges the target-specific defaults AFTER root defaults.
+          # The upstream ESP32-S3 defaults select Octal + Auto; override those too.
+          test -f xiaozhi-esp32/sdkconfig.defaults.esp32s3
+          sed -i '/^CONFIG_SPIRAM_MODE_OCT=y$/d' xiaozhi-esp32/sdkconfig.defaults.esp32s3
+          sed -i '/^CONFIG_SPIRAM_MODE_QUAD=y$/d' xiaozhi-esp32/sdkconfig.defaults.esp32s3
+          sed -i '/^CONFIG_SPIRAM_TYPE_AUTO=y$/d' xiaozhi-esp32/sdkconfig.defaults.esp32s3
+          sed -i '/^CONFIG_SPIRAM_TYPE_ESPPSRAM16=y$/d' xiaozhi-esp32/sdkconfig.defaults.esp32s3
+          {
+            echo 'CONFIG_SPIRAM_MODE_QUAD=y'
+            echo '# CONFIG_SPIRAM_MODE_OCT is not set'
+            echo 'CONFIG_SPIRAM_TYPE_ESPPSRAM16=y'
+            echo '# CONFIG_SPIRAM_TYPE_AUTO is not set'
+          } >> xiaozhi-esp32/sdkconfig.defaults.esp32s3
           rm -f xiaozhi-esp32/sdkconfig xiaozhi-esp32/sdkconfig.old
 
       - name: Build firmware with ESP-IDF v6.0.2
@@ -128,6 +141,8 @@ jobs:
           ! grep -q "CONFIG_SPIRAM_MODE_OCT=y" xiaozhi-esp32/sdkconfig
           grep -q "CONFIG_SPIRAM_TYPE_ESPPSRAM16=y" xiaozhi-esp32/sdkconfig
           ! grep -q "CONFIG_SPIRAM_TYPE_AUTO=y" xiaozhi-esp32/sdkconfig
+          echo "=== Target-specific defaults ==="
+          grep -E '^(CONFIG_SPIRAM_MODE_QUAD|CONFIG_SPIRAM_MODE_OCT|CONFIG_SPIRAM_TYPE_ESPPSRAM16|CONFIG_SPIRAM_TYPE_AUTO)' xiaozhi-esp32/sdkconfig.defaults.esp32s3
           grep -E '^(CONFIG_ESPTOOLPY_FLASHSIZE|CONFIG_SPIRAM_MODE_QUAD|CONFIG_SPIRAM_MODE_OCT|CONFIG_SPIRAM_TYPE_ESPPSRAM16|CONFIG_SPIRAM_TYPE_AUTO|CONFIG_MBEDTLS_CERTIFICATE_BUNDLE)' xiaozhi-esp32/sdkconfig.defaults || true
 
       - name: Show build logs on failure
