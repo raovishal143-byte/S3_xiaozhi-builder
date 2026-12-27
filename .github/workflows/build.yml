@@ -87,6 +87,19 @@ jobs:
           grep -q 'audio/wake_words/hey_max_wake_word.cc' xiaozhi-esp32/main/CMakeLists.txt
           echo "Offline Hey Max model, frontend, microphone route and worker shutdown synchronization are present."
 
+      - name: Verify Hey Max Gemini client integration
+        run: |
+          set -e
+          grep -q 'audio/hey_max_gemini.cc' xiaozhi-esp32/main/CMakeLists.txt
+          grep -q 'esp_http_client' xiaozhi-esp32/main/CMakeLists.txt
+          grep -q 'esp_crt_bundle_attach' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          grep -q 'x-goog-api-key' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          grep -q 'gemini-3.8-flash:generateContent' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          grep -q 'gemini-3.8-flash-lite-tts' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          grep -q 'Puck' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          grep -q 'kMaxPcmInputBytes' xiaozhi-esp32/main/audio/hey_max_gemini.cc
+          echo "Gemini HTTPS client, API-key header, PCM request bounds and TTS path verified."
+
       - name: Generate board config
         run: |
           set -e
