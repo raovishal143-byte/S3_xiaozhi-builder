@@ -54,6 +54,11 @@ jobs:
             --output "$MODEL_DIR/model_int8.tflite"
           echo "59b2a42cb318cd2638de614f42395734711a763269db6367f97c240d73b857b4  $MODEL_DIR/model_int8.tflite" | sha256sum --check
           test "$(stat -c%s "$MODEL_DIR/model_int8.tflite")" -eq 48128
+          curl --fail --location --retry 3 \
+            "https://github.com/raovishal143-byte/Hey_Max/releases/download/hey-max-wakeword-v1/metadata.json" \
+            --output "$MODEL_DIR/metadata.json"
+          echo "b16f452788c7c5cfce5a642b7ed81212c5deb83cbef455151ab8ff7a401e5d86  $MODEL_DIR/metadata.json" | sha256sum --check
+          grep -q '"suggested_threshold": 0.5' "$MODEL_DIR/metadata.json"
 
       - name: Verify Hey Max Build #54 parity contracts
         run: |
@@ -73,7 +78,7 @@ jobs:
           grep -q '1127.0f \* logf(1.0f + hz / 700.0f)' xiaozhi-esp32/main/audio/wake_words/hey_max_mfcc.cc
           grep -q 'heymax_mfcc_quantize' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
           grep -q 'hey_max_wake_word_->Feed' xiaozhi-esp32/main/audio/engines/afe_audio_engine.cc
-          grep -q 'kDetectionThreshold = 0.90f' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.h
+          grep -q 'kDetectionThreshold = 0.50f' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.h
           grep -q 'audio/wake_words/hey_max_wake_word.cc' xiaozhi-esp32/main/CMakeLists.txt
           echo "Offline Hey Max model, frontend, worker and microphone route are present."
 
