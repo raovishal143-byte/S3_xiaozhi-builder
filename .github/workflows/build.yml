@@ -1,5 +1,5 @@
 # Build XiaoZhi ESP32 Firmware for Hey Max
-# Validates the isolated Hey Max TFLite Micro integration branch.
+# Builds Hey Max with the trained offline TFLite Micro wake-word pipeline.
 name: Build XiaoZhi Firmware
 
 on:
@@ -64,6 +64,18 @@ jobs:
           grep -q 'Build #54 feature-parity checklist' xiaozhi-esp32/docs/hey-max-ai-integration.md
           echo "Build #54 LED curve and Gemini integration contracts are present."
           git -C xiaozhi-esp32 rev-parse HEAD
+
+      - name: Verify offline Hey Max wake-word integration
+        run: |
+          set -euo pipefail
+          test -s xiaozhi-esp32/main/audio/wake_words/hey_max_mfcc.cc
+          test -s xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
+          grep -q '1127.0f \* logf(1.0f + hz / 700.0f)' xiaozhi-esp32/main/audio/wake_words/hey_max_mfcc.cc
+          grep -q 'heymax_mfcc_quantize' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.cc
+          grep -q 'hey_max_wake_word_->Feed' xiaozhi-esp32/main/audio/engines/afe_audio_engine.cc
+          grep -q 'kDetectionThreshold = 0.90f' xiaozhi-esp32/main/audio/wake_words/hey_max_wake_word.h
+          grep -q 'audio/wake_words/hey_max_wake_word.cc' xiaozhi-esp32/main/CMakeLists.txt
+          echo "Offline Hey Max model, frontend, worker and microphone route are present."
 
       - name: Generate board config
         run: |
