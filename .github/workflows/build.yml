@@ -44,6 +44,16 @@ jobs:
           git -C xiaozhi-esp32 checkout --detach FETCH_HEAD
           echo "Using Hey Max AI integration commit: $(git -C xiaozhi-esp32 rev-parse HEAD)"
 
+      - name: Verify Hey Max Build #54 parity contracts
+        run: |
+          set -e
+          grep -q 'kMinLevel = 36' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
+          grep -q 'kMaxLevel = 255' xiaozhi-esp32/main/boards/hey-max-esp32-s3-mini/hey_max_board.cc
+          grep -q 'Hey Max Gemini API implementation notes' xiaozhi-esp32/docs/hey-max-gemini-api-design.md
+          grep -q 'Build #54 feature-parity checklist' xiaozhi-esp32/docs/hey-max-ai-integration.md
+          echo "Build #54 LED curve and Gemini integration contracts are present."
+          git -C xiaozhi-esp32 rev-parse HEAD
+
       - name: Generate board config
         run: |
           set -e
