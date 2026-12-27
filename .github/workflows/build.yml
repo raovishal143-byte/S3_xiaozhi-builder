@@ -44,6 +44,7 @@ jobs:
         run: |
           git -C xiaozhi-esp32 fetch --depth=1 https://github.com/raovishal143-byte/xiaozhi-esp32.git hey-max-foundation
           git -C xiaozhi-esp32 checkout --detach FETCH_HEAD
+          echo "Using Hey Max XiaoZhi foundation commit: $(git -C xiaozhi-esp32 rev-parse HEAD)"
 
       - name: Generate board config
         run: |
