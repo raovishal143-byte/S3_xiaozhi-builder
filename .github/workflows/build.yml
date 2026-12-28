@@ -1,7 +1,7 @@
 name: Build XiaoZhi Firmware
 on:
   push:
-    branches: ["hey-max-ai-integration"]
+    branches: ["hey-max-ai-integration", "feature/hey-max-volume-upgrade"]
   workflow_dispatch:
     inputs:
       board:
@@ -37,7 +37,7 @@ jobs:
 
       - name: Checkout Hey Max firmware source
         run: |
-          git -C xiaozhi-esp32 fetch --depth=1 https://github.com/raovishal143-byte/xiaozhi-esp32.git hey-max-ai-integration
+          git -C xiaozhi-esp32 fetch --depth=1 https://github.com/raovishal143-byte/xiaozhi-esp32.git feature/hey-max-volume-upgrade
           git -C xiaozhi-esp32 checkout --detach FETCH_HEAD
           echo "Firmware source: $(git -C xiaozhi-esp32 rev-parse HEAD)"
 
